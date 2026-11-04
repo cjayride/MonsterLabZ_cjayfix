@@ -1,0 +1,12 @@
+<!--
+  This project does NOT produce the Valheim plugin.
+  Run build.ps1 to patch MonsterLabZ.dll via Patcher/.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net480</TargetFramework>
+  </PropertyGroup>
+  <Target Name="WarnNotGamePlugin" BeforeTargets="Build">
+    <Warning Text="Cjayride.MonsterLabz_cjayfix.csproj is not the game plugin. Run build.ps1 to produce MonsterLabZ.dll." />
+  </Target>
+</Project>
