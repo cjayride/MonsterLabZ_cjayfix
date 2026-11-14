@@ -21,6 +21,12 @@ All credit for the original mod and its assets goes to the original author.
 - **Lightning Storms** — Spawn in the Plains during thunderstorms instead of the Meadows.
 - **Creature Manager** — Unset creature biomes default to `None`, preventing unintended spawns in the Meadows.
 
+### ⚔️ Fuling Ship (3.0.19)
+
+- The boat is **`ML_GoblinShip`** (config section **`[Fuling Ship]`**).
+- It can spawn after **Moder is dead**, by day, at the **edge of Plains** over **ocean depth 15–20**, in **MeadowsClearSkies** weather, max **1** ship, **10%** chance per spawn check, check interval **1000** seconds.
+- Boarding Fulings now roll **0 / 1 / 2 stars** (50% / 35% / 15%). Starred crew have **2× or 3×** health.
+
 ### 🛠️ Valheim 1.0.21 Compatibility
 
 - Updated `ML_PlantGrow` to implement `Hoverable.GetHoverOffset()`, fixing script instantiation and prefab registration issues.

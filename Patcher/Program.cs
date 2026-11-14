@@ -43,7 +43,7 @@ if (args.Length > 0 && args[0] == "il")
 var dll = args.Length > 0 ? args[0] : DefaultDll();
 var game = args.Length > 1 ? args[1] : @"D:\SteamLibrary\steamapps\common\Valheim\valheim_Data\Managed\assembly_valheim.dll";
 var output = args.Length > 2 ? args[2] : DefaultDll();
-var version = args.Length > 3 ? args[3] : "3.0.18";
+var version = args.Length > 3 ? args[3] : "3.0.19";
 
 var resolver = new DefaultAssemblyResolver();
 resolver.AddSearchDirectory(Path.GetDirectoryName(game)!);
@@ -56,6 +56,7 @@ PatchEffectList(mod, game);
 PatchVersion(mod, version);
 PatchDefaultBiomes(mod);
 PatchPerformance(mod, game);
+PatchBoatCrewLevels(mod, game);
 
 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 var temp = output + ".tmp";
@@ -536,6 +537,14 @@ static void DumpGame(string game)
     var biome = asm.MainModule.GetType("Heightmap").NestedTypes.First(t => t.Name == "Biome");
     foreach (var f in biome.Fields.Where(x => x.HasConstant))
         Console.WriteLine("Biome " + f.Name + "=" + f.Constant);
+    var ch = asm.MainModule.GetType("Character");
+    if (ch != null)
+    {
+        foreach (var m in ch.Methods.Where(x => x.Name.IndexOf("Level", StringComparison.OrdinalIgnoreCase) >= 0))
+            Console.WriteLine("CHAR " + m.FullName);
+        foreach (var f in ch.Fields.Where(x => x.Name.IndexOf("level", StringComparison.OrdinalIgnoreCase) >= 0 || x.Name.IndexOf("star", StringComparison.OrdinalIgnoreCase) >= 0 || x.Name.IndexOf("health", StringComparison.OrdinalIgnoreCase) >= 0))
+            Console.WriteLine("CHARFIELD " + f.FieldType.Name + " " + f.Name);
+    }
 }
 
 static void Dump(string dll)
@@ -546,6 +555,22 @@ static void Dump(string dll)
     resolver.AddSearchDirectory(Path.GetDirectoryName(dll)!);
     var mod = AssemblyDefinition.ReadAssembly(dll, new ReaderParameters { AssemblyResolver = resolver, InMemory = true });
     Console.WriteLine("Assembly " + mod.Name.FullName);
+    var weather = mod.MainModule.GetType("CreatureManager.Weather");
+    if (weather != null)
+        foreach (var f in weather.Fields.Where(x => x.HasConstant))
+            Console.WriteLine("WEATHER " + f.Name + "=" + f.Constant);
+    var gkey = mod.MainModule.GetType("CreatureManager.GlobalKey");
+    if (gkey != null)
+        foreach (var f in gkey.Fields.Where(x => x.HasConstant))
+            Console.WriteLine("GKEY " + f.Name + "=" + f.Constant);
+    var stime = mod.MainModule.GetType("CreatureManager.SpawnTime");
+    if (stime != null)
+        foreach (var f in stime.Fields.Where(x => x.HasConstant))
+            Console.WriteLine("SPAWNTIME " + f.Name + "=" + f.Constant);
+    var sarea = mod.MainModule.GetType("CreatureManager.SpawnArea");
+    if (sarea != null)
+        foreach (var f in sarea.Fields.Where(x => x.HasConstant))
+            Console.WriteLine("SPAWNAREA " + f.Name + "=" + f.Constant);
     foreach (var a in mod.MainModule.Assembly.CustomAttributes)
         Console.WriteLine("ASMATTR " + a.AttributeType.Name + " " + string.Join(",", a.ConstructorArguments.Select(x => x.Value)));
     foreach (var t in mod.MainModule.Types.OrderBy(t => t.FullName))
@@ -904,4 +929,149 @@ static void PatchPerformance(AssemblyDefinition mod, string gamePath)
     }
 
     Console.WriteLine($"Perf: sharedMaterial={materialFixes} CompareTag={tagFixes} emptyUpdateRemoved={emptyUpdates}");
+}
+
+static void PatchBoatCrewLevels(AssemblyDefinition mod, string gamePath)
+{
+    var managed = Path.GetDirectoryName(gamePath)!;
+    var gameResolver = new DefaultAssemblyResolver();
+    gameResolver.AddSearchDirectory(managed);
+    var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { AssemblyResolver = gameResolver, InMemory = true });
+    var character = game.MainModule.GetType("Character") ?? throw new InvalidOperationException("Character not found");
+    var setLevel = character.Methods.First(m => m.Name == "SetLevel" && m.Parameters.Count == 1);
+
+    MethodDefinition? getComponent = null;
+    MethodDefinition? randomRange = null;
+    MethodDefinition? getName = null;
+    foreach (var unityPath in Directory.GetFiles(managed, "UnityEngine*.dll"))
+    {
+        try
+        {
+            var ua = AssemblyDefinition.ReadAssembly(unityPath, new ReaderParameters { InMemory = true });
+            var go = ua.MainModule.Types.FirstOrDefault(t => t.FullName == "UnityEngine.GameObject");
+            var gc = go?.Methods.FirstOrDefault(m => m.Name == "GetComponent" && m.HasGenericParameters && m.Parameters.Count == 0);
+            if (gc != null) getComponent = gc;
+            var rnd = ua.MainModule.Types.FirstOrDefault(t => t.FullName == "UnityEngine.Random");
+            var rr = rnd?.Methods.FirstOrDefault(m =>
+                m.Name == "Range" && m.Parameters.Count == 2
+                && m.Parameters[0].ParameterType.MetadataType == MetadataType.Int32
+                && m.Parameters[1].ParameterType.MetadataType == MetadataType.Int32);
+            if (rr != null) randomRange = rr;
+            var obj = ua.MainModule.Types.FirstOrDefault(t => t.FullName == "UnityEngine.Object");
+            var gn = obj?.Methods.FirstOrDefault(m => m.Name == "get_name" && m.Parameters.Count == 0);
+            if (gn != null) getName = gn;
+        }
+        catch { }
+        if (getComponent != null && randomRange != null && getName != null) break;
+    }
+    if (getComponent == null || randomRange == null || getName == null)
+        throw new InvalidOperationException("Unity GetComponent/Random/get_name not found");
+
+    var setLevelRef = mod.MainModule.ImportReference(setLevel);
+    var randomRef = mod.MainModule.ImportReference(randomRange);
+    var getNameRef = mod.MainModule.ImportReference(getName);
+    var characterRef = mod.MainModule.ImportReference(character);
+    var getCompOpen = mod.MainModule.ImportReference(getComponent);
+    var getChar = new GenericInstanceMethod(getCompOpen);
+    getChar.GenericArguments.Add(characterRef);
+
+    var indexOf = mod.MainModule.ImportReference(
+        typeof(string).GetMethod(nameof(string.IndexOf), new[] { typeof(string) })!);
+
+    int patched = 0;
+    foreach (var typeName in new[] { "InstantiatePrefabBoat", "InstantiatePrefabBoatKinematic" })
+    {
+        var type = mod.MainModule.Types.First(t => t.Name == typeName);
+        var start = type.Methods.First(m => m.Name == "Start" && m.Body != null);
+        if (start.Body.Instructions.Any(i => i.Operand is string s && s == "DwarfGoblin"))
+        {
+            Console.WriteLine(typeName + ".Start already has crew star patch");
+            continue;
+        }
+        patched += PatchBoatStart(start, setLevelRef, randomRef, getNameRef, getChar, characterRef, indexOf);
+    }
+    Console.WriteLine("Boat crew star levels patched: " + patched);
+}
+
+static int PatchBoatStart(
+    MethodDefinition start,
+    MethodReference setLevel,
+    MethodReference randomRange,
+    MethodReference getName,
+    MethodReference getCharacter,
+    TypeReference characterType,
+    MethodReference indexOf)
+{
+    var body = start.Body;
+    var il = body.GetILProcessor();
+    Instruction? stloc = null;
+    for (int i = 0; i < body.Instructions.Count - 1; i++)
+    {
+        var op = body.Instructions[i];
+        if ((op.OpCode != OpCodes.Call && op.OpCode != OpCodes.Callvirt) || op.Operand is not MethodReference mr)
+            continue;
+        if (!mr.Name.Contains("Instantiate")) continue;
+        if (body.Instructions[i + 1].OpCode == OpCodes.Stloc_2)
+        {
+            stloc = body.Instructions[i + 1];
+            break;
+        }
+    }
+    if (stloc == null)
+        throw new InvalidOperationException(start.DeclaringType.Name + ".Start Instantiate/stloc.2 not found");
+
+    var after = stloc.Next ?? throw new InvalidOperationException("missing instruction after spawn");
+    var charLoc = new VariableDefinition(characterType);
+    var rollLoc = new VariableDefinition(start.Module.TypeSystem.Int32);
+    var levelLoc = new VariableDefinition(start.Module.TypeSystem.Int32);
+    body.Variables.Add(charLoc);
+    body.Variables.Add(rollLoc);
+    body.Variables.Add(levelLoc);
+
+    var apply = il.Create(OpCodes.Ldloc, charLoc);
+    var level1 = il.Create(OpCodes.Ldc_I4_1);
+    var level2 = il.Create(OpCodes.Ldc_I4_2);
+
+    Instruction[] inserted =
+    {
+        il.Create(OpCodes.Ldloc_2),
+        il.Create(OpCodes.Callvirt, getName),
+        il.Create(OpCodes.Ldstr, "DwarfGoblin"),
+        il.Create(OpCodes.Callvirt, indexOf),
+        il.Create(OpCodes.Ldc_I4_M1),
+        il.Create(OpCodes.Beq, after),
+        il.Create(OpCodes.Ldloc_2),
+        il.Create(OpCodes.Callvirt, getCharacter),
+        il.Create(OpCodes.Dup),
+        il.Create(OpCodes.Stloc, charLoc),
+        il.Create(OpCodes.Brfalse, after),
+        il.Create(OpCodes.Ldc_I4_0),
+        il.Create(OpCodes.Ldc_I4_S, (sbyte)100),
+        il.Create(OpCodes.Call, randomRange),
+        il.Create(OpCodes.Stloc, rollLoc),
+        il.Create(OpCodes.Ldloc, rollLoc),
+        il.Create(OpCodes.Ldc_I4_S, (sbyte)50),
+        il.Create(OpCodes.Blt, level1),
+        il.Create(OpCodes.Ldloc, rollLoc),
+        il.Create(OpCodes.Ldc_I4_S, (sbyte)85),
+        il.Create(OpCodes.Blt, level2),
+        il.Create(OpCodes.Ldc_I4_3),
+        il.Create(OpCodes.Stloc, levelLoc),
+        il.Create(OpCodes.Br, apply),
+        level1,
+        il.Create(OpCodes.Stloc, levelLoc),
+        il.Create(OpCodes.Br, apply),
+        level2,
+        il.Create(OpCodes.Stloc, levelLoc),
+        apply,
+        il.Create(OpCodes.Ldloc, levelLoc),
+        il.Create(OpCodes.Callvirt, setLevel),
+    };
+
+    foreach (var i in inserted)
+        il.InsertBefore(after, i);
+
+    if (body.MaxStackSize < 4)
+        body.MaxStackSize = 4;
+    return 1;
 }

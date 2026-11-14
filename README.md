@@ -27,6 +27,12 @@ All credit for the original mod and its assets goes to the original author.
 - Updated `EffectList.Create` calls for hit-area sound effects, plant growth, and ship water-force handling.
 - Uses the current six-argument `EffectList.Create` method, including `ZDOID`.
 
+### ⚔️ Fuling Ship (3.0.19)
+
+- The boat is **`ML_GoblinShip`** (config section **`[Fuling Ship]`**).
+- It can spawn after **Moder is dead**, by day, at the **edge of Plains** over **ocean depth 15–20**, in **MeadowsClearSkies** weather, max **1** ship, **10%** chance per spawn check, check interval **1000** seconds.
+- Boarding Fulings now roll **0 / 1 / 2 stars** (50% / 35% / 15%). Starred crew have **2× or 3×** health.
+
 ### ⚡ Performance (3.0.18)
 
 - Texture-scroll effects use `sharedMaterial` so they do not instance extra materials every time they run.
@@ -50,7 +56,7 @@ From the project root:
 .\build.ps1
 ```
 
-Output: `MonsterLabZ.dll` and `dist\MonsterLabZ_cjayfix-3.0.18.zip`.
+Output: `MonsterLabZ.dll` and `dist\MonsterLabZ_cjayfix-3.0.19.zip`.
 
 ## 📦 Requirements
 

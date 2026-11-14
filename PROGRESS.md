@@ -1,21 +1,20 @@
 # MonsterLabZ cjayfix
 
 ## Goal
-Verify the patched MonsterLabZ DLL against the installed Valheim 1.0.21 build, then reduce load/runtime cost without changing creature content.
+Add Fuling Ship crew star-level variety and document spawn likelihood.
 
 ## Status
-Completed. Version 3.0.18 is compatible with installed Valheim 1.0.21 and includes FPS IL patches.
+Completed. Version 3.0.19 patches boat crew `SetLevel` after spawn.
 
 ## Findings
-- Installed `valheim.exe` ProductVersion `6000.0.75f1`; `assembly_valheim.dll` last write 2026-10-28 (Patch 1.0.21).
-- Patcher `check` on 3.0.18: 7668/7668 game refs resolved, vtable OK, RESULT COMPATIBLE.
-- Load: `MonsterLabZ.Awake` still does all content registration; bundle cache already avoids repeat `FindObjectsOfTypeAll`.
-- Runtime patches applied: `get_sharedMaterial` (3 sites), `CompareTag` (3 sites), empty `WaterSafing.Update` removed.
+- Prefab `ML_GoblinShip`, config `[Fuling Ship]`.
+- Spawn: Plains edge, ocean depth 15-20, day, MeadowsClearSkies, KilledModer, chance 10, interval 1000s, max 1.
+- Original crew spawn was always level 1 (no stars). Ship itself had Can have stars = On.
+- Health = base * Character level (1/2/3).
 
 ## Output
 - DLL: `D:\AI-Agent-Projects\cjaycraft\Cjayride.MonsterLabz_cjayfix\MonsterLabZ.dll`
-- ZIP: `D:\AI-Agent-Projects\cjaycraft\Cjayride.MonsterLabz_cjayfix\dist\MonsterLabZ_cjayfix-3.0.18.zip`
+- ZIP: `D:\AI-Agent-Projects\cjaycraft\Cjayride.MonsterLabz_cjayfix\dist\MonsterLabZ_cjayfix-3.0.19.zip`
 
-## Remaining
-- Win32 FileVersion resource still reads 3.0.12; BepInPlugin / assembly name version is 3.0.18 (what Valheim uses).
-- Custom `Ship.FixedUpdate` and tornado gravity remain the heaviest remaining tick scripts; rewriting them would change boat/VFX behavior.
+## Next
+- In-game: confirm starred Fulings on a Fuling Ship after Moder.

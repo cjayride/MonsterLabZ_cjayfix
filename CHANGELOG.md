@@ -1,3 +1,6 @@
+# 3.0.19
+- Fuling Ship boarding crew (`DwarfGoblin` boat prefabs) now roll star levels: 50% 0-star, 35% 1-star, 15% 2-star. Health scales with level (1x / 2x / 3x).
+
 # 3.0.18
 - Confirmed compatible with installed Valheim 1.0.21 (assembly dated 2026-10-28).
 - FPS: use `Renderer.sharedMaterial` instead of `Renderer.material` for texture-scroll effects, so each billboard does not create a unique material instance (extra draw calls).
