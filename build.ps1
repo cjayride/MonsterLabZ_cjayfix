@@ -2,7 +2,7 @@
 $root = $PSScriptRoot
 $game = 'D:\SteamLibrary\steamapps\common\Valheim\valheim_Data\Managed\assembly_valheim.dll'
 $dll = Join-Path $root 'MonsterLabZ.dll'
-$version = '3.0.20'
+$version = '3.0.21'
 
 if (-not (Test-Path $game)) {
     throw "Valheim assembly not found: $game"

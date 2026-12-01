@@ -16,5 +16,6 @@
     <Compile Include="src\HeroicAltarCosts.cs" />
     <Compile Include="src\HeroicAltarPlugin.cs" />
     <Compile Include="src\MissingLocationRetrofit.cs" />
+    <Compile Include="src\HeroicBossHealth.cs" />
   </ItemGroup>
 </Project>

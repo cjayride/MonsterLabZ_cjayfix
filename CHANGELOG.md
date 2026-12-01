@@ -1,5 +1,9 @@
+# 3.0.21
+- `Cjayride.MLZHeroicAltars` **1.0.11**: land placement uses sea level (Y 30) + `MinLandAltitude`; retrofit won't overwrite another MLZ location; placement uses terrain height. Default heroic boss HP **3×** regional vanilla (was 5×). Heroic boss HP overlay included in package.
+
 # 3.0.20
 - SpiderCave01 (Frigga) spawn ring widened from 500–1000 m to 2000–10000 m so it can land in unexplored Black Forest.
+- `Cjayride.MLZHeroicAltars` 1.0.3: if vanilla placement finds no empty zone, **steal** an unused (then occupied) location slot in the right biome so Frigga/Balder/Ash sites still appear on old worlds.
 - `Cjayride.MLZHeroicAltars` 1.0.2: on dedicated/server load, missing MLZ ZoneSystem instances are placed (Frigga/Balder/Ash Queen caves+altar, well, wrecks). **Generated empty zones included** (`PlaceInGeneratedZones`, default true); zones that already have a location are still skipped. Unplaced copies in generated zones are spawned immediately. Does not call full `genloc`.
 - cjayfix still does not rewrite MLZ creature spawn tables except the existing spider/storm Meadows redirects.
 

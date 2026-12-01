@@ -4,6 +4,9 @@
 Explain missing SpiderCave01 (Frigga) / other MLZ ZoneSystem sites on the live world, or add a safe retrofit.
 
 ## Status
+Overlay **1.0.10**: dry-land check uses sea Y **30 + MinLandAltitude**. StealSlots no longer overwrites a just-placed MLZ site (1.0.9 put Frigga then Balder stole the same zone → trail miss). Place at WorldGenerator height, not Y=0. (was comparing world height to 8, so ocean floors counted as land). HP multiplier default **3** (was 5). Overlay **1.0.11**.
+
+## Status (prior)
 Implemented 3.0.20 retrofit (ungenerated zones only). Documented root cause.
 
 ## Findings

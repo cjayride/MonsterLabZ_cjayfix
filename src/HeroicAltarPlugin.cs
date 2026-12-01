@@ -3,7 +3,7 @@ using HarmonyLib;
 
 namespace MonsterLabZ
 {
-    [BepInPlugin("cjayride.MLZHeroicAltars", "MLZ Heroic Altars", "1.0.2")]
+    [BepInPlugin("cjayride.MLZHeroicAltars", "MLZ Heroic Altars", "1.0.11")]
     [BepInDependency("MonsterLabZ", BepInDependency.DependencyFlags.HardDependency)]
     public sealed class HeroicAltarPlugin : BaseUnityPlugin
     {
@@ -16,6 +16,7 @@ namespace MonsterLabZ
             Harmony harmony = new Harmony("cjayride.MLZHeroicAltars");
             HeroicAltarCosts.Register(harmony);
             MissingLocationRetrofit.Register(harmony);
+            HeroicBossHealth.Register(harmony);
         }
     }
 }
