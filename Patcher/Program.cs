@@ -43,7 +43,7 @@ if (args.Length > 0 && args[0] == "il")
 var dll = args.Length > 0 ? args[0] : DefaultDll();
 var game = args.Length > 1 ? args[1] : @"D:\SteamLibrary\steamapps\common\Valheim\valheim_Data\Managed\assembly_valheim.dll";
 var output = args.Length > 2 ? args[2] : DefaultDll();
-var version = args.Length > 3 ? args[3] : "3.0.19";
+var version = args.Length > 3 ? args[3] : "3.0.20";
 
 var resolver = new DefaultAssemblyResolver();
 resolver.AddSearchDirectory(Path.GetDirectoryName(game)!);
@@ -55,9 +55,9 @@ PatchHover(mod);
 PatchEffectList(mod, game);
 PatchVersion(mod, version);
 PatchDefaultBiomes(mod);
+PatchSpiderCaveDistance(mod);
 PatchPerformance(mod, game);
 PatchBoatCrewLevels(mod, game);
-
 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 var temp = output + ".tmp";
 mod.Write(temp);
@@ -845,6 +845,43 @@ static void PatchDefaultBiomes(AssemblyDefinition mod)
     Console.WriteLine("Biome patches: " + changed);
 }
 
+static void PatchSpiderCaveDistance(AssemblyDefinition mod)
+{
+    var awake = mod.MainModule.GetType("MonsterLabZ.Locations")?.Methods.FirstOrDefault(m => m.Name == "LocationsAwake" && m.Body != null);
+    if (awake == null)
+    {
+        Console.WriteLine("SpiderCave distance: LocationsAwake not found");
+        return;
+    }
+
+    bool inSpider = false;
+    foreach (var i in awake.Body.Instructions)
+    {
+        if (i.Operand is string s && s == "SpiderCave01")
+            inSpider = true;
+        if (!inSpider) continue;
+        if (i.OpCode != OpCodes.Stfld) continue;
+        var fr = (FieldReference)i.Operand;
+        if (fr.Name != "SpawnDistance") continue;
+
+        Instruction? rangeCtor = i.Previous;
+        while (rangeCtor != null && rangeCtor.OpCode != OpCodes.Newobj)
+            rangeCtor = rangeCtor.Previous;
+        if (rangeCtor?.Previous == null || rangeCtor.Previous.Previous == null)
+            break;
+
+        Instruction max = rangeCtor.Previous;
+        Instruction min = max.Previous;
+        if (min.OpCode == OpCodes.Ldc_R4 && max.OpCode == OpCodes.Ldc_R4)
+        {
+            min.Operand = 2000f;
+            max.Operand = 10000f;
+            Console.WriteLine("SpiderCave01 SpawnDistance -> 2000-10000");
+        }
+        break;
+    }
+}
+
 static void PatchPerformance(AssemblyDefinition mod, string gamePath)
 {
     var gameResolver = new DefaultAssemblyResolver();
@@ -1075,3 +1112,4 @@ static int PatchBoatStart(
         body.MaxStackSize = 4;
     return 1;
 }
+

@@ -15,6 +15,13 @@ All credit for the original mod and its assets goes to the original author.
 
 ## ✨ Features
 
+### 🗺️ Zone locations on existing worlds (3.0.20)
+
+Valheim bakes location instances once (`LocationsGenerated`). MLZ sites such as **SpiderCave01** (Frigga trail scroll) are then absent on worlds created without those types. Full `genloc` would wipe the location map. This patch:
+
+- Widens SpiderCave01 from 500–1000 m of spawn (already generated on old worlds) to 2000–10000 m.
+- On the **server**, `Cjayride.MLZHeroicAltars` places missing MLZ sites (Frigga/Balder/Ash Queen, etc.) including **generated** empty zones (`PlaceInGeneratedZones`, default true).
+
 ### 🐾 Creature Spawn Adjustments
 
 - **Jumping Spider & Tree Spider** — Spawn in the Black Forest instead of the Meadows.

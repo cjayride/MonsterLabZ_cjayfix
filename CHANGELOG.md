@@ -1,3 +1,8 @@
+# 3.0.20
+- SpiderCave01 (Frigga) spawn ring widened from 500–1000 m to 2000–10000 m so it can land in unexplored Black Forest.
+- `Cjayride.MLZHeroicAltars` 1.0.2: on dedicated/server load, missing MLZ ZoneSystem instances are placed (Frigga/Balder/Ash Queen caves+altar, well, wrecks). **Generated empty zones included** (`PlaceInGeneratedZones`, default true); zones that already have a location are still skipped. Unplaced copies in generated zones are spawned immediately. Does not call full `genloc`.
+- cjayfix still does not rewrite MLZ creature spawn tables except the existing spider/storm Meadows redirects.
+
 # 3.0.19
 - Fuling Ship boarding crew (`DwarfGoblin` boat prefabs) now roll star levels: 50% 0-star, 35% 1-star, 15% 2-star. Health scales with level (1x / 2x / 3x).
 

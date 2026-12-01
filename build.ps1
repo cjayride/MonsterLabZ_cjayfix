@@ -1,14 +1,26 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $game = 'D:\SteamLibrary\steamapps\common\Valheim\valheim_Data\Managed\assembly_valheim.dll'
 $dll = Join-Path $root 'MonsterLabZ.dll'
-$version = '3.0.19'
+$version = '3.0.20'
 
 if (-not (Test-Path $game)) {
     throw "Valheim assembly not found: $game"
 }
 if (-not (Test-Path $dll)) {
     throw "Base MonsterLabZ.dll not found at $dll"
+}
+
+$heroicDll = Join-Path $root 'bin\Release\net480\Cjayride.MLZHeroicAltars.dll'
+Push-Location $root
+try {
+    dotnet build (Join-Path $root 'Overlay.csproj') -c Release -v q
+    if (-not (Test-Path $heroicDll)) {
+        throw "Heroic altars plugin build failed: $heroicDll"
+    }
+}
+finally {
+    Pop-Location
 }
 
 Push-Location (Join-Path $root 'Patcher')
@@ -19,26 +31,7 @@ finally {
     Pop-Location
 }
 
-$dist = Join-Path $root 'dist'
-$stage = Join-Path $dist 'stage'
-if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-New-Item -ItemType Directory -Path $stage | Out-Null
-
-Copy-Item $dll $stage
-Copy-Item (Join-Path $root 'manifest.json') $stage
-Copy-Item (Join-Path $root 'README.md') $stage
-Copy-Item (Join-Path $root 'CHANGELOG.md') $stage
-Copy-Item (Join-Path $root 'icon.png') $stage
-if (Test-Path (Join-Path $root 'Package\LICENSE')) {
-    Copy-Item (Join-Path $root 'Package\LICENSE') $stage
-}
-
-$zip = Join-Path $dist "MonsterLabZ_cjayfix-$version.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
-
 Write-Host ''
 Write-Host "DLL:  $dll"
-Write-Host "ZIP:  $zip"
-Write-Host "Install BepInEx\plugins\MonsterLabZ.dll (not Cjayride.MonsterLabz_cjayfix.dll)."
+Write-Host "Heroic DLL: $heroicDll"
+Write-Host '(No zip — copy these into your test profile BepInEx\plugins.)'

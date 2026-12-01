@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>Cjayride.MLZHeroicAltars</AssemblyName>
+    <TargetName>Cjayride.MLZHeroicAltars</TargetName>
+    <RootNamespace>MonsterLabZ</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <OutputPath>bin\Release\net480\</OutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Import Project="valheim.targets" />
+  <Target Name="PostBuild" />
+  <ItemGroup>
+    <Compile Include="src\HeroicAltarConfiguration.cs" />
+    <Compile Include="src\HeroicAltarCosts.cs" />
+    <Compile Include="src\HeroicAltarPlugin.cs" />
+    <Compile Include="src\MissingLocationRetrofit.cs" />
+  </ItemGroup>
+</Project>
