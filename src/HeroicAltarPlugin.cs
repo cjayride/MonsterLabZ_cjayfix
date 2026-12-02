@@ -3,7 +3,7 @@ using HarmonyLib;
 
 namespace MonsterLabZ
 {
-    [BepInPlugin("cjayride.MLZHeroicAltars", "MLZ Heroic Altars", "1.0.11")]
+    [BepInPlugin("cjayride.MLZHeroicAltars", "MLZ Heroic Altars", "1.0.12")]
     [BepInDependency("MonsterLabZ", BepInDependency.DependencyFlags.HardDependency)]
     public sealed class HeroicAltarPlugin : BaseUnityPlugin
     {

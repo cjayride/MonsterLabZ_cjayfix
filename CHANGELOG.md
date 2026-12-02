@@ -1,3 +1,6 @@
+# 3.0.22
+- `Cjayride.MLZHeroicAltars` **1.0.12**: unique heroics (Frigga, Balder, Ash Queen altar) must be **1500 m** apart. Overlapping Balder/Frigga from the same retrofit ring is relocated; a loaded overlapping altar is despawned if no player builds.
+
 # 3.0.21
 - `Cjayride.MLZHeroicAltars` **1.0.11**: land placement uses sea level (Y 30) + `MinLandAltitude`; retrofit won't overwrite another MLZ location; placement uses terrain height. Default heroic boss HP **3×** regional vanilla (was 5×). Heroic boss HP overlay included in package.
 

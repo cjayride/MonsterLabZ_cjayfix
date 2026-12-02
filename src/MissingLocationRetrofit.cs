@@ -217,6 +217,11 @@ namespace MonsterLabZ
                     continue;
                 }
 
+                if (TooCloseToOtherHeroic(dict, inst.m_position, prefabName))
+                {
+                    continue;
+                }
+
                 int seed = UnityEngine.Random.Range(0, 99999);
                 spawn.Invoke(zs, new object[]
                 {
@@ -361,6 +366,11 @@ namespace MonsterLabZ
                 return;
             }
 
+            if (TooCloseToOtherHeroic(dict, pos, loc.m_prefabName))
+            {
+                return;
+            }
+
             object zoneId = getZone.IsStatic
                 ? getZone.Invoke(null, new object[] { pos })
                 : getZone.Invoke(zs, new object[] { pos });
@@ -418,6 +428,159 @@ namespace MonsterLabZ
             }
 
             return false;
+        }
+
+        static bool IsUniqueHeroic(string prefabName)
+        {
+            return prefabName == "SpiderCave01"
+                || prefabName == "Balder_Altar"
+                || prefabName == "AshHuldraQueen_Altar";
+        }
+
+        static int UniquePriority(string prefabName)
+        {
+            if (prefabName == "SpiderCave01")
+            {
+                return 0;
+            }
+
+            if (prefabName == "Balder_Altar")
+            {
+                return 1;
+            }
+
+            if (prefabName == "AshHuldraQueen_Altar")
+            {
+                return 2;
+            }
+
+            return 10;
+        }
+
+        static float SpacingFor(string a, string b)
+        {
+            if (IsUniqueHeroic(a) && IsUniqueHeroic(b))
+            {
+                return HeroicAltarConfiguration.MinDistanceBetweenHeroicSites;
+            }
+
+            if (IsLandBossLocation(a) && IsLandBossLocation(b))
+            {
+                return Mathf.Max(400f, HeroicAltarConfiguration.MinDistanceBetweenHeroicSites * 0.5f);
+            }
+
+            return 0f;
+        }
+
+        static bool TooCloseToOtherHeroic(IDictionary dict, Vector3 pos, string selfName)
+        {
+            if (dict == null || !IsLandBossLocation(selfName))
+            {
+                return false;
+            }
+
+            foreach (object boxed in dict.Values)
+            {
+                if (!(boxed is ZoneSystem.LocationInstance inst) || inst.m_location == null)
+                {
+                    continue;
+                }
+
+                string other = inst.m_location.m_prefabName;
+                if (other == selfName)
+                {
+                    continue;
+                }
+
+                float need = SpacingFor(selfName, other);
+                if (need <= 0f)
+                {
+                    continue;
+                }
+
+                float d = Vector2.Distance(
+                    new Vector2(pos.x, pos.z),
+                    new Vector2(inst.m_position.x, inst.m_position.z));
+                if (d < need)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool TooCloseToHigherPriorityHeroic(IDictionary dict, Vector3 pos, string selfName)
+        {
+            if (dict == null || !IsLandBossLocation(selfName))
+            {
+                return false;
+            }
+
+            int selfPri = UniquePriority(selfName);
+            foreach (object boxed in dict.Values)
+            {
+                if (!(boxed is ZoneSystem.LocationInstance inst) || inst.m_location == null)
+                {
+                    continue;
+                }
+
+                string other = inst.m_location.m_prefabName;
+                if (other == selfName)
+                {
+                    continue;
+                }
+
+                if (UniquePriority(other) >= selfPri)
+                {
+                    continue;
+                }
+
+                float need = SpacingFor(selfName, other);
+                if (need <= 0f)
+                {
+                    continue;
+                }
+
+                float d = Vector2.Distance(
+                    new Vector2(pos.x, pos.z),
+                    new Vector2(inst.m_position.x, inst.m_position.z));
+                if (d < need)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static void DespawnLoadedLocation(Vector3 pos, string prefabName)
+        {
+            if (HasPlayerBuild(pos))
+            {
+                Log("Left spawned " + prefabName + " in place (player builds nearby).");
+                return;
+            }
+
+            Location loc = Location.GetZoneLocation(pos);
+            if (loc == null)
+            {
+                loc = Location.GetLocation(pos, true);
+            }
+
+            if (loc == null)
+            {
+                return;
+            }
+
+            string n = loc.gameObject.name;
+            if (n.IndexOf(prefabName, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return;
+            }
+
+            UnityEngine.Object.Destroy(loc.gameObject);
+            Log("Despawned loaded " + prefabName + " so it can be relocated.");
         }
 
         static bool IsLandBossLocation(string prefabName)
@@ -522,11 +685,17 @@ namespace MonsterLabZ
 
                 float dist = new Vector2(inst.m_position.x, inst.m_position.z).magnitude;
                 bool wet = IsLandBossLocation(loc.m_prefabName) && !IsDryLand(zs, inst.m_position);
-                if (dist < min || wet)
+                bool stacked = TooCloseToHigherPriorityHeroic(dict, inst.m_position, loc.m_prefabName);
+                if (dist < min || wet || stacked)
                 {
                     drop.Add(key);
-                    Log("Removing " + loc.m_prefabName
-                        + (wet ? " underwater/ocean" : " too close to spawn (" + dist.ToString("0") + " m)"));
+                    string why = wet
+                        ? " underwater/ocean"
+                        : stacked
+                            ? " overlapping another MLZ heroic"
+                            : " too close to spawn (" + dist.ToString("0") + " m)";
+                    Log("Removing " + loc.m_prefabName + why);
+                    DespawnLoadedLocation(inst.m_position, loc.m_prefabName);
                 }
             }
 
@@ -587,7 +756,9 @@ namespace MonsterLabZ
             loc.m_maxDistance = 20000f;
             loc.m_minAltitude = HeroicAltarConfiguration.MinLandAltitude;
             loc.m_maxAltitude = 5000f;
-            loc.m_minDistanceFromSimilar = 0f;
+            loc.m_minDistanceFromSimilar = IsUniqueHeroic(loc.m_prefabName)
+                ? HeroicAltarConfiguration.MinDistanceBetweenHeroicSites
+                : 400f;
             loc.m_inForest = false;
             loc.m_minTerrainDelta = 0f;
             loc.m_maxTerrainDelta = 9999f;

@@ -1,6 +1,6 @@
 {
   "name": "MonsterLabZ_cjayfix",
-  "version_number": "3.0.21",
+  "version_number": "3.0.22",
   "website_url": "https://github.com/cjayride/MonsterLabZ_cjayfix",
   "description": "New monsters for Valheim 1.0.21. Community fix for plant hover, EffectList.Create, spider volume, and biome spawns.",
   "dependencies": [

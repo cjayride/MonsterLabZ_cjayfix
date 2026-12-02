@@ -17,6 +17,7 @@ namespace MonsterLabZ
         internal static float HeroicHealthMultiplier = 3f;
         internal static float SpiderCaveMinDistance = 2000f;
         internal static float SpiderCaveMaxDistance = 10000f;
+        internal static float MinDistanceBetweenHeroicSites = 1500f;
 
         internal static void Bind(ConfigFile config)
         {
@@ -69,6 +70,11 @@ namespace MonsterLabZ
                 "SpiderCaveMaxDistanceFromCenter",
                 10000f,
                 "Frigga SpiderCave01 max meters from world center.").Value;
+            MinDistanceBetweenHeroicSites = config.Bind(
+                "World",
+                "MinDistanceBetweenHeroicSites",
+                1500f,
+                "Frigga, Balder, and Ash Queen altar must be at least this far apart (XZ). Overlapping copies are relocated. Does not apply to shipwrecks.").Value;
         }
     }
 }
